@@ -96,6 +96,7 @@ function drawRooms(rooms) {
   S.plate = mk('rect', { x: 0, y: FY - 150, width: 0, height: 24, fill: '#0a0c10', stroke: '#3a4350', opacity: 0 }, stage);
   S.plateT = txt(stage, 0, FY - 134, '', '#f0a93b', 11);
   S.nameT = txt(stage, 0, FY + 16, 'THE MAN', '#d6d9df', 10);
+  S.fx = mk('g', {}, stage);   // one-shot effects layer: probes, breach flashes, tags
   // a slow light sweep over the rooms, like a scanner passing across the floor
   const defs = mk('defs', {}, stage);
   const grad = mk('linearGradient', { id: 'scan', x1: '0', x2: '1', y1: '0', y2: '0' }, defs);
@@ -208,7 +209,7 @@ function paintPatches() {
   $('patches').innerHTML = S.patches.map((p, i) => {
     const body = esc(p.diff).split('\n').map((l) =>
       `<span class="${l.startsWith('-') ? 'minus' : l.startsWith('+') ? 'plus' : 'ctx'}">${l.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</span>`).join('\n');
-    return `<div class="patch"><h6><span>${esc(p.file)}</span><span style="color:${p.signed ? '#5ad67d' : '#f0a93b'}">${p.signed ? 'IN' : 'WAITING'}</span></h6>
+    return `<div class="patch"><h6><span>${esc(p.file)}</span>${p.signed ? '<span class="seal">SIGNED &#10003;</span>' : '<span style="color:#f0a93b">WAITING</span>'}</h6>
       <pre>${body}</pre>
       <div class="act">${p.signed
         ? `<button class="undo" data-undo="${i}">PUT IT BACK</button>`
@@ -229,6 +230,7 @@ $('patches').addEventListener('click', async (e) => {
   if (r.error) { alert(r.error); b.disabled = false; return; }
   S.patches[Number(sign ?? undo)].signed = Boolean(sign);
   paintPatches();
+  if (sign) { const el = $('patches').children[Number(sign)]; if (el) el.classList.add('lit'); }   // seal stamp
 });
 
 function feed(line) {
@@ -236,6 +238,45 @@ function feed(line) {
   d.innerHTML = line;
   $('feed').prepend(d);
   while ($('feed').children.length > 6) $('feed').lastChild.remove();
+}
+
+/* ---------- floor drama ---------- */
+// SMIL inserted at runtime must be kicked with beginElement, or begin="0s" fires in the past.
+function smil(el, name, opts) { const a = mk(name, { ...opts, begin: 'indefinite' }, el); a.beginElement(); return a; }
+const PAYLOADS = ["'><svg onload=1>", '?id=2', '../../etc', '{{7*7}}', "admin'--", '<img src=x>'];
+
+function pulseRing(cx, cy, colour) {
+  const g = S.fx; if (!g) return;
+  const c = mk('circle', { cx, cy, r: 6, fill: 'none', stroke: colour, 'stroke-width': 2.5, opacity: 0.9 }, g);
+  smil(c, 'animate', { attributeName: 'r', from: 6, to: 68, dur: '0.85s', fill: 'freeze' });
+  smil(c, 'animate', { attributeName: 'opacity', from: 0.9, to: 0, dur: '0.85s', fill: 'freeze' });
+  setTimeout(() => c.remove(), 900);
+}
+
+// he throws a payload at the room wall; it reacts
+function probe(room) {
+  const sp = S.spots[room]; if (!sp || !S.fx) return;
+  const cx = sp.x + sp.w / 2, cy = FY - 60, sx = S.px + 32, sy = FY - 74;
+  const t = mk('text', { x: sx, y: sy, fill: '#f0a93b', 'font-family': 'ui-monospace,monospace', 'font-size': 12, opacity: 0 }, S.fx);
+  t.textContent = PAYLOADS[Math.floor(Math.random() * PAYLOADS.length)];
+  smil(t, 'animateTransform', { attributeName: 'transform', type: 'translate', from: '0 0', to: `${cx - sx} ${cy - sy}`, dur: '0.7s', fill: 'freeze' });
+  smil(t, 'animate', { attributeName: 'opacity', values: '0;0.95;0.95;0', dur: '0.75s', fill: 'freeze' });
+  setTimeout(() => { t.remove(); pulseRing(cx, cy, '#5bd0ff'); }, 700);
+}
+
+// a bug lands: the room flashes red, stays tinted, and a tag stamps on
+function breach(room, cls) {
+  const sp = S.spots[room]; if (!sp || !S.fx) return;
+  const r = mk('rect', { x: sp.x, y: TOP, width: sp.w, height: BASE - TOP, fill: '#ff3b30', opacity: 0, 'pointer-events': 'none' }, S.fx);
+  smil(r, 'animate', { attributeName: 'opacity', values: '0;0.55;0.06;0.22;0.1', keyTimes: '0;0.12;0.4;0.7;1', dur: '1.1s', fill: 'freeze' });
+  const label = ('BREACH / ' + cls).toUpperCase();
+  const tw = label.length * 7.3 + 20, tx0 = sp.x + sp.w / 2 - tw / 2;
+  const tg = mk('g', { transform: `translate(${tx0} ${FY - 152})`, opacity: 0 }, S.fx);
+  mk('rect', { x: 0, y: 0, width: tw, height: 24, fill: '#2a0b0a', stroke: '#ff5a52', 'stroke-width': 1.5 }, tg);
+  txt(tg, 10, 16, label, '#ff8a82', 11);
+  smil(tg, 'animate', { attributeName: 'opacity', values: '0;1', dur: '0.3s', fill: 'freeze' });
+  smil(tg, 'animateTransform', { attributeName: 'transform', type: 'translate', values: `${tx0} ${FY - 170};${tx0} ${FY - 152}`, dur: '0.35s', fill: 'freeze' });
+  pulseRing(sp.x + sp.w / 2, FY - 60, '#ff5a52');
 }
 
 /* ---------- events ---------- */
@@ -270,6 +311,7 @@ function handle(e) {
       const sp = S.spots[e.room];
       if (sp) S.target = sp.mid;
       paintRooms();
+      setTimeout(() => probe(e.room), 900);   // after he has walked over, he pokes it
       break;
     }
     case 'move':
@@ -281,6 +323,7 @@ function handle(e) {
     case 'finding': {
       S.findings.push(e);
       const sp = S.spots[e.room]; if (sp) { sp.bad++; sp.lamp.setAttribute('fill', '#ff5a52'); }
+      breach(e.room, e.class);
       feed(`<span style="color:#ff5a52">found</span> ${esc(e.class)} in ${esc(e.room)}`);
       paintFindings(); paintRooms();
       break;
