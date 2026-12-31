@@ -22,6 +22,7 @@ const TOP = 20, FH = 600, BASE = TOP + FH, FY = BASE - 66;
 function drawRooms(rooms) {
   while (stage.firstChild) stage.removeChild(stage.firstChild);
   S.spots = {};
+  S.scan = null;
   if (!rooms.length) { txt(stage, 40, 300, 'no rooms yet - send him in', '#3f4652', 13); return; }
 
   const total = 1140, w = Math.max(190, Math.floor(total / rooms.length));
@@ -95,6 +96,14 @@ function drawRooms(rooms) {
   S.plate = mk('rect', { x: 0, y: FY - 150, width: 0, height: 24, fill: '#0a0c10', stroke: '#3a4350', opacity: 0 }, stage);
   S.plateT = txt(stage, 0, FY - 134, '', '#f0a93b', 11);
   S.nameT = txt(stage, 0, FY + 16, 'THE MAN', '#d6d9df', 10);
+  // a slow light sweep over the rooms, like a scanner passing across the floor
+  const defs = mk('defs', {}, stage);
+  const grad = mk('linearGradient', { id: 'scan', x1: '0', x2: '1', y1: '0', y2: '0' }, defs);
+  mk('stop', { offset: '0', 'stop-color': '#9fc0ff', 'stop-opacity': '0' }, grad);
+  mk('stop', { offset: '0.5', 'stop-color': '#9fc0ff', 'stop-opacity': '0.10' }, grad);
+  mk('stop', { offset: '1', 'stop-color': '#9fc0ff', 'stop-opacity': '0' }, grad);
+  S.scan = mk('rect', { x: -220, y: TOP, width: 220, height: FH, fill: 'url(#scan)', 'pointer-events': 'none' }, stage);
+
   const first = rooms[0] && S.spots[rooms[0].name];
   S.px = S.target = first ? first.mid : 60;
 }
@@ -152,6 +161,7 @@ function animCircuit(t) {
 
 function tick(t) {
   animCircuit(t);
+  if (S.scan) S.scan.setAttribute('x', ((t / 7000) % 1) * (1180 + 220) - 220);   // slow sweep across the rooms
   if (S.manG) {
     const moving = Math.abs(S.target - S.px) > 2;
     if (moving) S.px += Math.sign(S.target - S.px) * 2.6; else S.px = S.target;
