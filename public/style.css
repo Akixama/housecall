@@ -2,7 +2,7 @@
 :root{
   --bg:#0b0c0f;--pane:#13151a;--pane2:#171a20;--edge:#272b33;--edge2:#343a44;
   --fg:#d6d9df;--dim:#8b909b;--faint:#5b616c;
-  --red:#ff5a52;--grn:#5ad67d;--amb:#f0a93b;
+  --red:#ff5a52;--grn:#5ad67d;--amb:#34c9e8;
   --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 html,body{height:100%}
@@ -51,7 +51,7 @@ form button[disabled]{opacity:.4;cursor:default;border-color:var(--edge2);color:
        border:1px solid var(--edge);padding:6px 9px}
 .scope .sl{display:block;font:500 8px var(--m);letter-spacing:.22em;color:var(--faint);margin-bottom:3px}
 .scope svg{display:block;width:100%;height:34px}
-.scope #wave{filter:drop-shadow(0 0 3px rgba(240,169,59,.65))}
+.scope #wave{filter:drop-shadow(0 0 3px rgba(52,201,232,.65))}
 .feed time{color:#49515d}
 .intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;
        background:linear-gradient(180deg,rgba(8,11,16,.74),rgba(8,11,16,.92));transition:opacity .5s ease}

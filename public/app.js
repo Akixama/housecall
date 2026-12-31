@@ -33,7 +33,7 @@ function isoBox(cx, topY, hw, h, topF, leftF, rightF, stroke) {
 // each room shows its state in colour: cool slate idle, amber while probed, green clean, red breached
 const STATE = {
   idle:   { line: '#2c3540', lamp: '#2b313a', pool: '#0e1726', bar: 0.45 },
-  active: { line: '#f0a93b', lamp: '#f0a93b', pool: '#2c1f09', bar: 1 },
+  active: { line: '#34c9e8', lamp: '#34c9e8', pool: '#07252c', bar: 1 },
   clean:  { line: '#2f6b46', lamp: '#5ad67d', pool: '#0c2016', bar: 1 },
   breach: { line: '#b5403a', lamp: '#ff5a52', pool: '#2a0c0a', bar: 1 },
 };
@@ -114,7 +114,7 @@ function drawRooms(rooms) {
   const ng = mk('g', {}, stage);
   for (let i = 0; i < 7; i++) {
     const nx = 80 + Math.random() * 1020, ny = GND_TOP + 24 + Math.random() * (GND_BOT - GND_TOP - 60);
-    const el = mk('circle', { cx: nx, cy: ny, r: 2.2, fill: '#f0a93b', opacity: 0.45, filter: 'url(#glow)', 'pointer-events': 'none' }, ng);
+    const el = mk('circle', { cx: nx, cy: ny, r: 2.2, fill: '#34c9e8', opacity: 0.45, filter: 'url(#glow)', 'pointer-events': 'none' }, ng);
     S.nodes.push({ el, x: nx, y: ny, vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.22, ph: Math.random() * 6 });
   }
 
@@ -123,7 +123,7 @@ function drawRooms(rooms) {
   S.shade = mk('ellipse', { cx: 92, cy: MANY + 2, rx: 32, ry: 9, fill: '#000', opacity: 0.5 }, stage);
   S.manG = mk('g', {}, stage);
   S.plate = mk('rect', { x: 0, y: MANY - 150, width: 0, height: 24, rx: 2, fill: '#0a0c10', stroke: '#3a4350', opacity: 0 }, stage);
-  S.plateT = txt(stage, 0, MANY - 134, '', '#f0a93b', 11);
+  S.plateT = txt(stage, 0, MANY - 134, '', '#34c9e8', 11);
   S.nameT = txt(stage, 0, MANY + 22, 'THE MAN', '#d6d9df', 10);
   S.fx = mk('g', {}, stage);   // one-shot effects layer: probes, breach flashes, tags
 
@@ -174,7 +174,7 @@ function initCircuit() {
   });
   const bars = [];
   for (let i = 0; i < 18; i++) bars.push(mk('rect', { x: 8 + i * 7.9, y: 48, width: 6, height: 2, fill: '#233041' }, svg));
-  const sweep = mk('line', { x1: 6, y1: 3, x2: 6, y2: 51, stroke: '#f0a93b', 'stroke-width': 1, opacity: 0.55 }, svg);
+  const sweep = mk('line', { x1: 6, y1: 3, x2: 6, y2: 51, stroke: '#34c9e8', 'stroke-width': 1, opacity: 0.55 }, svg);
   S.circ = { gates, bars, sweep };
 }
 
@@ -185,7 +185,7 @@ function animCircuit(t) {
   c.sweep.setAttribute('x1', sx); c.sweep.setAttribute('x2', sx);
   for (const g of c.gates) {                          // a gate lights as the sweep crosses it
     const on = Math.abs(g.gx - sx) < 7;
-    g.r.setAttribute('stroke', on ? '#f0a93b' : '#39434f');
+    g.r.setAttribute('stroke', on ? '#34c9e8' : '#39434f');
     g.r.setAttribute('fill', on ? '#241d10' : '#0e141c');
     g.tx.setAttribute('fill', on ? '#f0c074' : '#5f6b7a');
   }
@@ -235,7 +235,7 @@ requestAnimationFrame(tick);
 function paintRooms() {
   $('rooms').innerHTML = S.rooms.map((r) => {
     const sp = S.spots[r.name];
-    const colour = sp?.bad ? '#ff5a52' : r.name === S.where ? '#f0a93b' : r.done ? '#5ad67d' : '#2a2f38';
+    const colour = sp?.bad ? '#ff5a52' : r.name === S.where ? '#34c9e8' : r.done ? '#5ad67d' : '#2a2f38';
     return `<div class="room"><span class="chip" style="background:${colour}"></span><span>${esc(r.name)}</span><span class="st">${r.score != null ? r.score.toFixed(2) : ''}</span></div>`;
   }).join('') || '<p class="small">none yet</p>';
   $('rooms-n').textContent = S.rooms.length;
@@ -254,7 +254,7 @@ function paintPatches() {
   $('patches').innerHTML = S.patches.map((p, i) => {
     const body = esc(p.diff).split('\n').map((l) =>
       `<span class="${l.startsWith('-') ? 'minus' : l.startsWith('+') ? 'plus' : 'ctx'}">${l.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</span>`).join('\n');
-    return `<div class="patch"><h6><span>${esc(p.file)}</span>${p.signed ? '<span class="seal">SIGNED &#10003;</span>' : '<span style="color:#f0a93b">WAITING</span>'}</h6>
+    return `<div class="patch"><h6><span>${esc(p.file)}</span>${p.signed ? '<span class="seal">SIGNED &#10003;</span>' : '<span style="color:#34c9e8">WAITING</span>'}</h6>
       <pre>${body}</pre>
       <div class="act">${p.signed
         ? `<button class="undo" data-undo="${i}">PUT IT BACK</button>`
@@ -307,7 +307,7 @@ function pulseRing(cx, cy, colour) {
 function probe(room) {
   const sp = S.spots[room]; if (!sp || !S.fx) return;
   const tx = sp.cx, ty = sp.my + sp.mh / 2, sx = S.px + 32, sy = MANY - 70;
-  const t = mk('text', { x: sx, y: sy, fill: '#f0a93b', 'font-family': 'ui-monospace,monospace', 'font-size': 12, opacity: 0 }, S.fx);
+  const t = mk('text', { x: sx, y: sy, fill: '#34c9e8', 'font-family': 'ui-monospace,monospace', 'font-size': 12, opacity: 0 }, S.fx);
   t.textContent = PAYLOADS[Math.floor(Math.random() * PAYLOADS.length)];
   smil(t, 'animateTransform', { attributeName: 'transform', type: 'translate', from: '0 0', to: `${tx - sx} ${ty - sy}`, dur: '0.7s', fill: 'freeze' });
   smil(t, 'animate', { attributeName: 'opacity', values: '0;0.95;0.95;0', dur: '0.75s', fill: 'freeze' });
@@ -405,7 +405,7 @@ function handle(e) {
     }
     case 'patch':
       S.patches.push({ file: e.file, why: e.why, diff: e.diff, signed: false });
-      feed(`<span style="color:#f0a93b">patch</span> ${esc(e.file)} waiting`);
+      feed(`<span style="color:#34c9e8">patch</span> ${esc(e.file)} waiting`);
       paintPatches();
       break;
     case 'refused': feed(`<span>patch refused</span> ${esc(e.why)}`); break;
