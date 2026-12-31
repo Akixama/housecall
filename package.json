@@ -1,0 +1,17 @@
+{
+  "name": "housecall",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One operator walks your site, breaks it, and patches the file",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "quantum-circuit": "^0.9.252"
+  }
+}

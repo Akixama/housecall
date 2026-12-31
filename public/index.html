@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Housecall</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+
+  <div class="bar">
+    <span class="l">THE MAN<span id="contract"></span></span>
+    <span class="r">
+      <span>ROOMS <b id="k-rooms">0</b></span>
+      <span>MOVES <b id="k-moves">0</b></span>
+      <span>OPEN <b id="k-open" class="bad">0</b></span>
+      <span>PATCHES <b id="k-patch" class="run">0</b></span>
+      <span>SIGNED <b id="k-signed" class="ok">0</b></span>
+      <span id="k-clock">00:00</span>
+    </span>
+  </div>
+
+  <div class="left">
+    <div class="instruments">
+      <div class="inst">
+        <h4><span>THE JOB</span><span id="phase">idle</span></h4>
+        <div class="body">
+          <form id="go">
+            <label>site <input id="site" placeholder="https://yoursite.com" required></label>
+            <label>code <input id="root" placeholder="C:\path\to\your\site" required></label>
+            <label>rooms <input id="budget" type="number" min="1" max="10" value="4"></label>
+            <button type="submit">SEND HIM IN</button>
+          </form>
+          <p class="small">Only a site you own. He writes nothing until you sign it.</p>
+        </div>
+      </div>
+
+      <div class="inst">
+        <h4><span>WHAT HE IS DOING</span><span id="where">-</span></h4>
+        <div class="body"><div id="think" class="think">waiting for a job</div><div id="feed" class="feed"></div></div>
+      </div>
+
+      <div class="inst">
+        <h4><span>THE CIRCUIT</span><span id="engine">-</span></h4>
+        <div class="body" id="circuit">
+          <div class="ln"><b>qubits</b><b id="c-qubits">-</b></div>
+          <div class="ln"><b>gates</b><b id="c-gates">-</b></div>
+          <div class="ln"><b>circuits run</b><b id="c-runs">-</b></div>
+          <div class="ln"><b>states</b><b id="c-states">-</b></div>
+          <svg id="c-map" viewBox="0 0 170 52"></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="ticker" id="ticker"><div>nothing ships without you</div></div>
+    <div class="floor"><svg id="stage" viewBox="0 0 1180 650" shape-rendering="crispEdges" preserveAspectRatio="xMidYMax meet"></svg></div>
+  </div>
+
+  <div class="side">
+    <div class="sect"><h5><span>▾ ROOMS</span><i id="rooms-n">0</i></h5><div class="in" id="rooms"></div></div>
+    <div class="sect"><h5><span>▾ FINDINGS</span><i id="find-n">0</i></h5><div class="in" id="findings"><p class="small">none yet</p></div></div>
+    <div class="sect grow"><h5><span>▾ PATCHES</span><i>your signature</i></h5><div class="in" id="patches"><p class="small">nothing waiting</p></div></div>
+    <div class="sect"><h5><span>▾ THE GATE</span><i>what he may do</i></h5>
+      <div class="in">
+        <div class="gate"><i>write</i><span class="mtr"><span style="width:74%;background:#4e2c2c"></span></span><span class="t">signed only</span></div>
+        <div class="gate"><i>delete</i><span class="mtr"></span><span class="t">never</span></div>
+        <div class="gate"><i>deploy</i><span class="mtr"></span><span class="t">never</span></div>
+        <div class="gate"><i>push</i><span class="mtr"></span><span class="t">never</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span id="status">idle</span><span class="scrub"><span id="bar"></span></span><button id="stop" hidden>STOP</button></div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
