@@ -30,9 +30,16 @@ function isoBox(cx, topY, hw, h, topF, leftF, rightF, stroke) {
   mk('polygon', { points: `${cx},${topY + hh * 2} ${cx + hw},${topY + hh} ${cx + hw},${topY + hh + h} ${cx},${topY + hh * 2 + h}`, fill: rightF }, stage);
 }
 
-// the page itself, drawn on an upright monitor standing on the pedestal
+// each room shows its state in colour: cool slate idle, amber while probed, green clean, red breached
+const STATE = {
+  idle:   { line: '#2c3540', lamp: '#2b313a', pool: '#0e1726', bar: 0.45 },
+  active: { line: '#f0a93b', lamp: '#f0a93b', pool: '#2c1f09', bar: 1 },
+  clean:  { line: '#2f6b46', lamp: '#5ad67d', pool: '#0c2016', bar: 1 },
+  breach: { line: '#b5403a', lamp: '#ff5a52', pool: '#2a0c0a', bar: 1 },
+};
+
+// the page itself, drawn on the monitor (the bezel is drawn by the caller, so it can be recoloured)
 function screen(mx, my, mw, mh, r) {
-  mk('rect', { x: mx - 4, y: my - 4, width: mw + 8, height: mh + 8, rx: 3, fill: '#05070b', stroke: '#2c3540' }, stage);
   mk('rect', { x: mx, y: my, width: mw, height: mh, fill: '#0b1017' }, stage);
   mk('rect', { x: mx + 8, y: my + 8, width: mw - 16, height: 14, fill: '#121924' }, stage);
   for (let i = 0; i < Math.min(4, Math.floor((mw - 20) / 34)); i++) mk('rect', { x: mx + 14 + i * 34, y: my + 13, width: 22, height: 4, fill: '#28323f' }, stage);
@@ -55,23 +62,31 @@ function screen(mx, my, mw, mh, r) {
 
 function drawRooms(rooms) {
   while (stage.firstChild) stage.removeChild(stage.firstChild);
-  S.spots = {};
-  S.scan = null; S.manG = null;
+  S.spots = {}; S.scan = null; S.manG = null; S.nodes = null;
 
   const defs = mk('defs', {}, stage);
-  const cp = mk('clipPath', { id: 'gnd' }, defs);
-  mk('rect', { x: 0, y: GND_TOP, width: 1180, height: GND_BOT - GND_TOP }, cp);
-  const grad = mk('linearGradient', { id: 'scan', x1: '0', x2: '1', y1: '0', y2: '0' }, defs);
-  mk('stop', { offset: '0', 'stop-color': '#9fc0ff', 'stop-opacity': '0' }, grad);
-  mk('stop', { offset: '0.5', 'stop-color': '#9fc0ff', 'stop-opacity': '0.09' }, grad);
-  mk('stop', { offset: '1', 'stop-color': '#9fc0ff', 'stop-opacity': '0' }, grad);
+  mk('rect', { x: 0, y: GND_TOP, width: 1180, height: GND_BOT - GND_TOP }, mk('clipPath', { id: 'gnd' }, defs));
+  const glow = mk('filter', { id: 'glow', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
+  mk('feGaussianBlur', { stdDeviation: '3', result: 'b' }, glow);
+  const gm = mk('feMerge', {}, glow); mk('feMergeNode', { in: 'b' }, gm); mk('feMergeNode', { in: 'SourceGraphic' }, gm);
+  const scanG = mk('linearGradient', { id: 'scan', x1: '0', x2: '1', y1: '0', y2: '0' }, defs);
+  mk('stop', { offset: '0', 'stop-color': '#9fc0ff', 'stop-opacity': '0' }, scanG);
+  mk('stop', { offset: '0.5', 'stop-color': '#9fc0ff', 'stop-opacity': '0.1' }, scanG);
+  mk('stop', { offset: '1', 'stop-color': '#9fc0ff', 'stop-opacity': '0' }, scanG);
+  const bwG = mk('linearGradient', { id: 'bw', x1: '0', y1: '0', x2: '0', y2: '1' }, defs);
+  mk('stop', { offset: '0', 'stop-color': '#0d131c' }, bwG);
+  mk('stop', { offset: '1', 'stop-color': '#070a10' }, bwG);
+  const vigG = mk('radialGradient', { id: 'vig', cx: '50%', cy: '44%', r: '72%' }, defs);
+  mk('stop', { offset: '0.52', 'stop-color': '#000', 'stop-opacity': '0' }, vigG);
+  mk('stop', { offset: '1', 'stop-color': '#000', 'stop-opacity': '0.55' }, vigG);
 
-  // the hall and its isometric tiled floor, receding into the dark
-  mk('rect', { x: 0, y: 0, width: 1180, height: 650, fill: '#080b10' }, stage);
+  // back wall, a glowing horizon, and the isometric tiled floor
+  mk('rect', { x: 0, y: 0, width: 1180, height: GND_TOP, fill: 'url(#bw)' }, stage);
   mk('rect', { x: 0, y: GND_TOP, width: 1180, height: GND_BOT - GND_TOP, fill: '#0a0e14' }, stage);
+  mk('rect', { x: 0, y: GND_TOP - 2, width: 1180, height: 3, fill: '#1d2c3c', opacity: 0.8, filter: 'url(#glow)' }, stage);
   const grid = mk('g', { 'clip-path': 'url(#gnd)' }, stage);
-  for (let c = GND_TOP - 620; c < GND_BOT; c += 34) mk('line', { x1: 0, y1: c, x2: 1180, y2: c + 590, stroke: '#141b25', 'stroke-width': 1 }, grid);
-  for (let c = GND_TOP; c < GND_BOT + 620; c += 34) mk('line', { x1: 0, y1: c, x2: 1180, y2: c - 590, stroke: '#141b25', 'stroke-width': 1 }, grid);
+  for (let c = GND_TOP - 620; c < GND_BOT; c += 34) mk('line', { x1: 0, y1: c, x2: 1180, y2: c + 590, stroke: '#141d28', 'stroke-width': 1 }, grid);
+  for (let c = GND_TOP; c < GND_BOT + 620; c += 34) mk('line', { x1: 0, y1: c, x2: 1180, y2: c - 590, stroke: '#141d28', 'stroke-width': 1 }, grid);
 
   if (!rooms.length) { txt(stage, 40, 310, 'no rooms yet - send him in', '#3f4652', 13); return; }
 
@@ -79,19 +94,33 @@ function drawRooms(rooms) {
   let x = 20;
   for (const r of rooms) {
     const cx = x + w / 2, mw = w - 40, mx = x + 20, my = MON_TOP, pedTop = GND_TOP - 4, hw = mw * 0.44;
-    mk('rect', { x: cx - 7, y: my + MON_H, width: 14, height: pedTop - (my + MON_H) + 6, fill: '#0f151d', stroke: '#222c38' }, stage);   // stand
+    const pool = mk('ellipse', { cx, cy: pedTop + hw + 28, rx: hw * 1.3, ry: hw * 0.5, fill: STATE.idle.pool, opacity: 0.9, filter: 'url(#glow)', 'pointer-events': 'none' }, stage);
+    mk('ellipse', { cx, cy: pedTop + hw + 42, rx: hw * 0.88, ry: hw * 0.3, fill: '#000', opacity: 0.42 }, stage);   // grounding shadow
     isoBox(cx, pedTop, hw, 34, '#121a24', '#0b1119', '#070b11', '#283340');   // pedestal
+    mk('rect', { x: cx - 7, y: my + MON_H, width: 14, height: pedTop - (my + MON_H) + 6, fill: '#0f151d', stroke: '#222c38' }, stage);   // stand
+    const bezel = mk('rect', { x: mx - 4, y: my - 4, width: mw + 8, height: MON_H + 8, rx: 3, fill: '#05070b', stroke: STATE.idle.line, 'stroke-width': 1.5 }, stage);
     screen(mx, my, mw, MON_H, r);
+    const accent = mk('rect', { x: mx, y: my + MON_H + 4, width: mw, height: 3, fill: STATE.idle.line, opacity: STATE.idle.bar }, stage);
     const nameW = r.name.length * 7.6 + 16;
     mk('rect', { x: cx - nameW / 2, y: my - 32, width: nameW, height: 20, rx: 2, fill: '#0a0c10', stroke: '#2b313a' }, stage);
     txt(stage, cx - nameW / 2 + 8, my - 18, r.name, '#aeb4c0', 11);
-    const lamp = mk('circle', { cx: cx + nameW / 2 + 9, cy: my - 22, r: 5, fill: '#2b313a' }, stage);
-    S.spots[r.name] = { cx, mx, my, mw, mh: MON_H, pedY: pedTop + hw * 0.5, lamp, bad: 0, mid: Math.round(cx) - 32 };
+    const lamp = mk('circle', { cx: cx + nameW / 2 + 9, cy: my - 22, r: 5, fill: STATE.idle.lamp }, stage);
+    S.spots[r.name] = { cx, mx, my, mw, mh: MON_H, pedY: pedTop + hw * 0.5, lamp, bezel, accent, pool, bad: 0, mid: Math.round(cx) - 32 };
     x += w;
   }
 
+  // ambient probe drones drifting over the floor, so the room is never still
+  S.nodes = [];
+  const ng = mk('g', {}, stage);
+  for (let i = 0; i < 7; i++) {
+    const nx = 80 + Math.random() * 1020, ny = GND_TOP + 24 + Math.random() * (GND_BOT - GND_TOP - 60);
+    const el = mk('circle', { cx: nx, cy: ny, r: 2.2, fill: '#f0a93b', opacity: 0.45, filter: 'url(#glow)', 'pointer-events': 'none' }, ng);
+    S.nodes.push({ el, x: nx, y: ny, vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.22, ph: Math.random() * 6 });
+  }
+
+  mk('rect', { x: 0, y: 0, width: 1180, height: 650, fill: 'url(#vig)', 'pointer-events': 'none' }, stage);   // vignette
   S.scan = mk('rect', { x: -300, y: GND_TOP - 8, width: 240, height: GND_BOT - GND_TOP + 16, fill: 'url(#scan)', transform: 'skewX(-24)', 'pointer-events': 'none' }, stage);
-  S.shade = mk('ellipse', { cx: 92, cy: MANY + 2, rx: 30, ry: 8, fill: '#000', opacity: 0.45 }, stage);
+  S.shade = mk('ellipse', { cx: 92, cy: MANY + 2, rx: 32, ry: 9, fill: '#000', opacity: 0.5 }, stage);
   S.manG = mk('g', {}, stage);
   S.plate = mk('rect', { x: 0, y: MANY - 150, width: 0, height: 24, rx: 2, fill: '#0a0c10', stroke: '#3a4350', opacity: 0 }, stage);
   S.plateT = txt(stage, 0, MANY - 134, '', '#f0a93b', 11);
@@ -100,6 +129,20 @@ function drawRooms(rooms) {
 
   const first = rooms[0] && S.spots[rooms[0].name];
   S.px = S.target = first ? first.mid : 60;
+}
+
+// recolour a room by state: bezel, status bar, lamp and the light pool under it all shift together
+function setRoomState(name, st) {
+  const sp = S.spots[name]; if (!sp) return;
+  const c = STATE[st]; if (!c) return;
+  sp.bezel.setAttribute('stroke', c.line);
+  sp.bezel.setAttribute('filter', st === 'idle' ? '' : 'url(#glow)');
+  sp.accent.setAttribute('fill', c.line);
+  sp.accent.setAttribute('opacity', c.bar);
+  sp.lamp.setAttribute('fill', c.lamp);
+  sp.lamp.setAttribute('filter', st === 'idle' ? '' : 'url(#glow)');
+  sp.pool.setAttribute('fill', c.pool);
+  sp.state = st;
 }
 
 function drawMan(x, y, step) {
@@ -156,6 +199,14 @@ function animCircuit(t) {
 function tick(t) {
   animCircuit(t);
   if (S.scan) S.scan.setAttribute('x', ((t / 7000) % 1) * 1560 - 300);   // slow light sweep across the floor
+  if (S.nodes) for (const n of S.nodes) {
+    n.x += n.vx; n.y += n.vy;
+    if (n.x < 40 || n.x > 1140) n.vx *= -1;
+    if (n.y < GND_TOP + 12 || n.y > GND_BOT - 12) n.vy *= -1;
+    n.el.setAttribute('cx', n.x);
+    n.el.setAttribute('cy', n.y + Math.sin(t / 600 + n.ph) * 3);
+    n.el.setAttribute('opacity', 0.28 + (Math.sin(t / 500 + n.ph) * 0.5 + 0.5) * 0.4);
+  }
   updateScope(t);
   if (S.manG) {
     const moving = Math.abs(S.target - S.px) > 2;
@@ -331,6 +382,7 @@ function handle(e) {
       $('where').textContent = e.room;
       const sp = S.spots[e.room];
       if (sp) S.target = sp.mid;
+      setRoomState(e.room, 'active');
       paintRooms();
       setTimeout(() => probe(e.room), 900);   // after he has walked over, he pokes it
       break;
@@ -343,7 +395,8 @@ function handle(e) {
     case 'read': feed(`<span>read</span> ${esc(e.file)}`); break;
     case 'finding': {
       S.findings.push(e);
-      const sp = S.spots[e.room]; if (sp) { sp.bad++; sp.lamp.setAttribute('fill', '#ff5a52'); }
+      const sp = S.spots[e.room]; if (sp) sp.bad++;
+      setRoomState(e.room, 'breach');
       breach(e.room, e.class);
       caption(`FOUND / ${esc(e.class)} in ${esc(e.room)}`);
       feed(`<span style="color:#ff5a52">found</span> ${esc(e.class)} in ${esc(e.room)}`);
@@ -359,7 +412,7 @@ function handle(e) {
     case 'note': feed(`<span>nothing</span> ${esc(e.why)}`); break;
     case 'leave': {
       const r = S.rooms.find((x) => x.name === e.room); if (r) r.done = true;
-      const sp = S.spots[e.room]; if (sp && !sp.bad) sp.lamp.setAttribute('fill', '#5ad67d');
+      const sp = S.spots[e.room]; if (sp) setRoomState(e.room, sp.bad ? 'breach' : 'clean');
       paintRooms();
       break;
     }
