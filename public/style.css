@@ -65,7 +65,7 @@ form button[disabled]{opacity:.4;cursor:default;border-color:var(--edge2);color:
 .intro .go-hint{margin-top:22px;font:500 11px var(--m);letter-spacing:.08em;color:var(--amb)}
 .side{border-left:1px solid var(--edge);background:var(--pane);display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .sect{border-bottom:1px solid var(--edge);min-height:0;display:flex;flex-direction:column}
-.sect.grow{flex:1;overflow:hidden}
+.sect.grow{flex:1;overflow:hidden;min-height:96px}
 .sect>h5{font:500 9.5px var(--m);letter-spacing:.13em;color:var(--dim);background:var(--pane2);
          padding:5px 8px;display:flex;justify-content:space-between;border-bottom:1px solid var(--edge);flex:none}
 .sect>h5 i{font-style:normal;color:var(--faint);letter-spacing:0}
@@ -79,7 +79,7 @@ form button[disabled]{opacity:.4;cursor:default;border-color:var(--edge2);color:
 .patch{border:1px solid var(--edge);margin-bottom:6px}
 .patch h6{font:500 10px var(--m);color:var(--fg);padding:4px 6px;background:#0f1216;
           display:flex;justify-content:space-between;gap:6px}
-.patch pre{font:400 9.5px/1.6 var(--m);padding:5px 6px;overflow:auto;max-height:118px;white-space:pre}
+.patch pre{font:400 9.5px/1.6 var(--m);padding:5px 6px;overflow-y:auto;overflow-x:hidden;max-height:150px;white-space:pre-wrap;word-break:break-word}
 .patch .minus{color:#ff9d9d}.patch .plus{color:#9beec0}.patch .ctx{color:var(--faint)}
 .patch .act{display:flex;gap:5px;padding:5px 6px;border-top:1px solid var(--edge)}
 .patch button{flex:1;background:#122017;border:1px solid var(--grn);color:var(--grn);font:500 9.5px var(--m);
