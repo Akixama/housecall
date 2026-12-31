@@ -1,8 +1,8 @@
 # Housecall
 
-One operator walks your own website, breaks what it can, and patches the file itself. You watch, and nothing lands in your code until you sign it.
+Housecall points Claude at a site you own, but not plain Claude. It has a security playbook built in, so it behaves like someone who knows how attackers actually break in. It walks the pages, finds real holes (XSS, IDOR, no rate limit), and writes the fix straight into the code. Nothing changes until you approve the diff. A quantum circuit picks which pages it checks (like picking the 4 riskiest-looking pages to check). It runs on your own machine, on your own Claude.
 
-It runs on your computer, with your own Claude. Nothing is hosted. Nothing leaves the laptop.
+Nothing is hosted. Nothing leaves the laptop.
 
 ## What it does
 
