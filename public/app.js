@@ -17,93 +17,86 @@ const S = {
 
 /* ---------- the floor ---------- */
 const stage = $('stage');
-const TOP = 20, FH = 600, BASE = TOP + FH, FY = BASE - 66;
+const TOP = 20;
+const MON_TOP = 58, MON_H = 196;        // the upright monitor that shows the page
+const GND_TOP = 298, GND_BOT = 606;     // the isometric ground band
+const MANY = 488;                        // the man's foot line on the floor
+
+// a solid in 2:1 isometric: a top diamond and its two lit side faces
+function isoBox(cx, topY, hw, h, topF, leftF, rightF, stroke) {
+  const hh = hw * 0.5;
+  mk('polygon', { points: `${cx},${topY} ${cx + hw},${topY + hh} ${cx},${topY + hh * 2} ${cx - hw},${topY + hh}`, fill: topF, stroke: stroke || '#2b3540', 'stroke-width': 1 }, stage);
+  mk('polygon', { points: `${cx - hw},${topY + hh} ${cx},${topY + hh * 2} ${cx},${topY + hh * 2 + h} ${cx - hw},${topY + hh + h}`, fill: leftF }, stage);
+  mk('polygon', { points: `${cx},${topY + hh * 2} ${cx + hw},${topY + hh} ${cx + hw},${topY + hh + h} ${cx},${topY + hh * 2 + h}`, fill: rightF }, stage);
+}
+
+// the page itself, drawn on an upright monitor standing on the pedestal
+function screen(mx, my, mw, mh, r) {
+  mk('rect', { x: mx - 4, y: my - 4, width: mw + 8, height: mh + 8, rx: 3, fill: '#05070b', stroke: '#2c3540' }, stage);
+  mk('rect', { x: mx, y: my, width: mw, height: mh, fill: '#0b1017' }, stage);
+  mk('rect', { x: mx + 8, y: my + 8, width: mw - 16, height: 14, fill: '#121924' }, stage);
+  for (let i = 0; i < Math.min(4, Math.floor((mw - 20) / 34)); i++) mk('rect', { x: mx + 14 + i * 34, y: my + 13, width: 22, height: 4, fill: '#28323f' }, stage);
+  mk('rect', { x: mx + 8, y: my + 32, width: Math.min(140, mw - 40), height: 10, fill: '#33424f' }, stage);
+  let yy = my + 52; const wd = [0.9, 0.78, 0.86, 0.6, 0.82];
+  for (let i = 0; i < 5; i++) { mk('rect', { x: mx + 8, y: yy, width: (mw - 20) * wd[i], height: 4, fill: '#1a2230' }, stage); yy += 9; }
+  if (r.forms || r.inputs) {
+    const fy = my + 112, fh = mh - 122;
+    mk('rect', { x: mx + 8, y: fy, width: mw - 16, height: fh, fill: '#0a0f17', stroke: '#2e3a49' }, stage);
+    for (let i = 0; i < Math.min(3, r.inputs || 1); i++) mk('rect', { x: mx + 18, y: fy + 10 + i * 20, width: mw - 44, height: 12, fill: '#141c28', stroke: '#263241' }, stage);
+    mk('rect', { x: mx + 18, y: fy + fh - 18, width: 48, height: 13, fill: '#2b3a4e' }, stage);
+  } else if (/:id|:uuid|:hash/.test(r.name)) {
+    const n = Math.min(5, Math.floor((mw - 16) / 42));
+    for (let i = 0; i < n; i++) mk('rect', { x: mx + 10 + i * 42, y: my + 112, width: 34, height: mh - 124, fill: '#0f1620', stroke: '#2a3542' }, stage);
+  } else {
+    mk('rect', { x: mx + 8, y: my + 118, width: mw - 16, height: 44, fill: '#10151d', stroke: '#1c2530' }, stage);
+    mk('polygon', { points: `${mx + 8},${my + 162} ${mx + 44},${my + 134} ${mx + 74},${my + 150} ${mx + 124},${my + 122} ${mx + mw - 8},${my + 162}`, fill: '#1a2330' }, stage);
+  }
+}
 
 function drawRooms(rooms) {
   while (stage.firstChild) stage.removeChild(stage.firstChild);
   S.spots = {};
-  S.scan = null;
-  if (!rooms.length) { txt(stage, 40, 300, 'no rooms yet - send him in', '#3f4652', 13); return; }
+  S.scan = null; S.manG = null;
 
-  const total = 1140, w = Math.max(190, Math.floor(total / rooms.length));
-  let x = 20;
-  const INS = 26;   // how much the floor narrows toward the back - shallow, so it reads 3D but stays a card
-  for (const r of rooms) {
-    // A shallow diorama: a lit back wall standing up to the horizon (FY), a floor receding
-    // from the front edge (BASE) up to it, and a dark wall down each side.
-    mk('rect', { x, y: TOP, width: w, height: FY - TOP, fill: '#0d121b', stroke: '#2b313a' }, stage);                 // back wall
-    mk('rect', { x, y: FY, width: w, height: BASE - FY, fill: '#070a0e' }, stage);                                    // behind floor (dark)
-    mk('polygon', { points: `${x},${BASE} ${x + w},${BASE} ${x + w - INS},${FY} ${x + INS},${FY}`, fill: '#161d28' }, stage); // floor
-    mk('polygon', { points: `${x},${FY} ${x + INS},${FY} ${x},${BASE}`, fill: '#0a0d13' }, stage);                    // left baseboard
-    mk('polygon', { points: `${x + w},${FY} ${x + w - INS},${FY} ${x + w},${BASE}`, fill: '#070a0f' }, stage);        // right baseboard
-    mk('line', { x1: x, y1: FY, x2: x + w, y2: FY, stroke: '#2a333f', 'stroke-width': 1 }, stage);                    // where wall meets floor
-    for (let i = 1; i <= 4; i++) {   // perspective seams on the floor, closer together toward the back
-      const f = i / 5, fy2 = FY + (BASE - FY) * f;
-      mk('line', { x1: x + INS * (1 - f), y1: fy2, x2: x + w - INS * (1 - f), y2: fy2, stroke: '#222a36', 'stroke-width': 0.6, opacity: 0.6 }, stage);
-    }
-
-    // what the page holds, drawn as the room's furniture. A shallow extrude up-right (d px)
-    // gives each piece a top and side face so it reads as solid - three deep, not a scene.
-    const D = 6;
-    const box3 = (bx, by, bw, bh, face, top, side, stroke) => {
-      mk('polygon', { points: `${bx + bw},${by} ${bx + bw + D},${by - D} ${bx + bw + D},${by + bh - D} ${bx + bw},${by + bh}`, fill: side }, stage);
-      mk('polygon', { points: `${bx},${by} ${bx + D},${by - D} ${bx + bw + D},${by - D} ${bx + bw},${by}`, fill: top }, stage);
-      mk('rect', { x: bx, y: by, width: bw, height: bh, fill: face, stroke: stroke || 'none', 'stroke-width': 0.8 }, stage);
-    };
-
-    const wy = TOP + 44;
-    box3(x + 14, wy, w - 28, 16, '#0e1116', '#1b2028', '#070a0d', '#1e232b');   // nav bar
-    for (let i = 0; i < Math.min(4, Math.floor((w - 40) / 44)); i++) mk('rect', { x: x + 22 + i * 44, y: wy + 6, width: 30, height: 4, fill: '#232a34' }, stage);
-    box3(x + 14, wy + 28, Math.min(150, w - 40), 11, '#2b3340', '#3a434f', '#1c222a');   // headline
-    for (let i = 0; i < 3; i++) mk('rect', { x: x + 14, y: wy + 52 + i * 10, width: (w - 60) * [0.9, 0.7, 0.5][i], height: 4, fill: '#191e26' }, stage);
-
-    // the rest of the page, faint on the back wall, so the room looks like the actual site -
-    // a block of copy, a picture, more copy - standing behind the furniture he interacts with.
-    let by = wy + 96;
-    const para = (n, wd) => { for (let i = 0; i < n; i++) { mk('rect', { x: x + 16, y: by, width: (w - 44) * wd[i % wd.length], height: 3, fill: '#141a22' }, stage); by += 9; } by += 10; };
-    para(4, [0.92, 0.84, 0.9, 0.6]);
-    mk('rect', { x: x + 16, y: by, width: w - 40, height: 70, fill: '#10151d', stroke: '#1a212b' }, stage);   // a picture
-    mk('polygon', { points: `${x + 16},${by + 70} ${x + 46},${by + 40} ${x + 70},${by + 56} ${x + 110},${by + 24} ${x + w - 24},${by + 70}`, fill: '#171f2a' }, stage);
-    mk('circle', { cx: x + w - 44, cy: by + 20, r: 7, fill: '#1c242f' }, stage);
-    by += 84;
-    para(3, [0.88, 0.7, 0.8]);
-
-    if (r.forms || r.inputs) {           // a form to poke
-      box3(x + 20, FY - 118, Math.min(140, w - 50), 100, '#0c1017', '#141b25', '#070b11', '#333b48');
-      for (let i = 0; i < Math.min(3, r.inputs || 1); i++) box3(x + 30, FY - 104 + i * 26, Math.min(116, w - 72), 14, '#161b23', '#202733', '#0d1017', '#262d38');
-      box3(x + 30, FY - 26, 36, 12, '#2a3340', '#39465a', '#1b222b');   // submit button
-    } else if (/:id|:uuid|:hash/.test(r.name)) {   // other people's things, in a row
-      for (let i = 0; i < Math.min(5, Math.floor((w - 40) / 50)); i++) {
-        box3(x + 26 + i * 50, FY - 88, 38, 88, '#12161e', '#1b2029', '#0a0d12', '#2a313c');
-        mk('rect', { x: x + 32 + i * 50, y: FY - 76, width: 26, height: 4, fill: '#2b3341' }, stage);
-      }
-    } else {                              // a plain page: a desk
-      box3(x + 30, FY - 40, 80, 6, '#333b48', '#444e5e', '#20262f');
-      mk('rect', { x: x + 34, y: FY - 34, width: 6, height: 34, fill: '#262d38' }, stage);
-      mk('rect', { x: x + 102, y: FY - 34, width: 6, height: 34, fill: '#262d38' }, stage);
-    }
-
-    mk('rect', { x: x + 10, y: TOP + 9, width: r.name.length * 7.6 + 44, height: 19, fill: '#0a0c10', stroke: '#2b313a' }, stage);
-    txt(stage, x + 17, TOP + 22, r.name, '#aeb4c0', 11);
-    const lamp = mk('rect', { x: x + r.name.length * 7.6 + 30, y: TOP + 13, width: 9, height: 9, fill: '#2b313a' }, stage);
-
-    S.spots[r.name] = { x, w, mid: x + Math.floor(w / 2) - 35, lamp, bad: 0 };
-    x += w;
-  }
-  S.walls = mk('g', {}, stage);
-  S.shade = mk('rect', { x: 0, y: FY - 2, width: 76, height: 4, fill: '#000', opacity: .5 }, stage);
-  S.manG = mk('g', {}, stage);
-  S.plate = mk('rect', { x: 0, y: FY - 150, width: 0, height: 24, fill: '#0a0c10', stroke: '#3a4350', opacity: 0 }, stage);
-  S.plateT = txt(stage, 0, FY - 134, '', '#f0a93b', 11);
-  S.nameT = txt(stage, 0, FY + 16, 'THE MAN', '#d6d9df', 10);
-  S.fx = mk('g', {}, stage);   // one-shot effects layer: probes, breach flashes, tags
-  // a slow light sweep over the rooms, like a scanner passing across the floor
   const defs = mk('defs', {}, stage);
+  const cp = mk('clipPath', { id: 'gnd' }, defs);
+  mk('rect', { x: 0, y: GND_TOP, width: 1180, height: GND_BOT - GND_TOP }, cp);
   const grad = mk('linearGradient', { id: 'scan', x1: '0', x2: '1', y1: '0', y2: '0' }, defs);
   mk('stop', { offset: '0', 'stop-color': '#9fc0ff', 'stop-opacity': '0' }, grad);
-  mk('stop', { offset: '0.5', 'stop-color': '#9fc0ff', 'stop-opacity': '0.10' }, grad);
+  mk('stop', { offset: '0.5', 'stop-color': '#9fc0ff', 'stop-opacity': '0.09' }, grad);
   mk('stop', { offset: '1', 'stop-color': '#9fc0ff', 'stop-opacity': '0' }, grad);
-  S.scan = mk('rect', { x: -220, y: TOP, width: 220, height: FH, fill: 'url(#scan)', 'pointer-events': 'none' }, stage);
+
+  // the hall and its isometric tiled floor, receding into the dark
+  mk('rect', { x: 0, y: 0, width: 1180, height: 650, fill: '#080b10' }, stage);
+  mk('rect', { x: 0, y: GND_TOP, width: 1180, height: GND_BOT - GND_TOP, fill: '#0a0e14' }, stage);
+  const grid = mk('g', { 'clip-path': 'url(#gnd)' }, stage);
+  for (let c = GND_TOP - 620; c < GND_BOT; c += 34) mk('line', { x1: 0, y1: c, x2: 1180, y2: c + 590, stroke: '#141b25', 'stroke-width': 1 }, grid);
+  for (let c = GND_TOP; c < GND_BOT + 620; c += 34) mk('line', { x1: 0, y1: c, x2: 1180, y2: c - 590, stroke: '#141b25', 'stroke-width': 1 }, grid);
+
+  if (!rooms.length) { txt(stage, 40, 310, 'no rooms yet - send him in', '#3f4652', 13); return; }
+
+  const w = Math.max(210, Math.floor(1140 / rooms.length));
+  let x = 20;
+  for (const r of rooms) {
+    const cx = x + w / 2, mw = w - 40, mx = x + 20, my = MON_TOP, pedTop = GND_TOP - 4, hw = mw * 0.44;
+    mk('rect', { x: cx - 7, y: my + MON_H, width: 14, height: pedTop - (my + MON_H) + 6, fill: '#0f151d', stroke: '#222c38' }, stage);   // stand
+    isoBox(cx, pedTop, hw, 34, '#121a24', '#0b1119', '#070b11', '#283340');   // pedestal
+    screen(mx, my, mw, MON_H, r);
+    const nameW = r.name.length * 7.6 + 16;
+    mk('rect', { x: cx - nameW / 2, y: my - 32, width: nameW, height: 20, rx: 2, fill: '#0a0c10', stroke: '#2b313a' }, stage);
+    txt(stage, cx - nameW / 2 + 8, my - 18, r.name, '#aeb4c0', 11);
+    const lamp = mk('circle', { cx: cx + nameW / 2 + 9, cy: my - 22, r: 5, fill: '#2b313a' }, stage);
+    S.spots[r.name] = { cx, mx, my, mw, mh: MON_H, pedY: pedTop + hw * 0.5, lamp, bad: 0, mid: Math.round(cx) - 32 };
+    x += w;
+  }
+
+  S.scan = mk('rect', { x: -300, y: GND_TOP - 8, width: 240, height: GND_BOT - GND_TOP + 16, fill: 'url(#scan)', transform: 'skewX(-24)', 'pointer-events': 'none' }, stage);
+  S.shade = mk('ellipse', { cx: 92, cy: MANY + 2, rx: 30, ry: 8, fill: '#000', opacity: 0.45 }, stage);
+  S.manG = mk('g', {}, stage);
+  S.plate = mk('rect', { x: 0, y: MANY - 150, width: 0, height: 24, rx: 2, fill: '#0a0c10', stroke: '#3a4350', opacity: 0 }, stage);
+  S.plateT = txt(stage, 0, MANY - 134, '', '#f0a93b', 11);
+  S.nameT = txt(stage, 0, MANY + 22, 'THE MAN', '#d6d9df', 10);
+  S.fx = mk('g', {}, stage);   // one-shot effects layer: probes, breach flashes, tags
 
   const first = rooms[0] && S.spots[rooms[0].name];
   S.px = S.target = first ? first.mid : 60;
@@ -162,14 +155,15 @@ function animCircuit(t) {
 
 function tick(t) {
   animCircuit(t);
-  if (S.scan) S.scan.setAttribute('x', ((t / 7000) % 1) * (1180 + 220) - 220);   // slow sweep across the rooms
+  if (S.scan) S.scan.setAttribute('x', ((t / 7000) % 1) * 1560 - 300);   // slow light sweep across the floor
+  updateScope(t);
   if (S.manG) {
     const moving = Math.abs(S.target - S.px) > 2;
     if (moving) S.px += Math.sign(S.target - S.px) * 2.6; else S.px = S.target;
     const step = moving ? (Math.floor(t / 110) % 2 ? 1 : 2) : 0;
-    drawMan(S.px, FY - 100 - (step ? (Math.floor(t / 110) % 2) : 0), step);
-    S.shade.setAttribute('x', S.px - 2);
-    S.nameT.setAttribute('x', S.px + 2);
+    drawMan(S.px, MANY - 100 - (step ? (Math.floor(t / 110) % 2) : 0), step);
+    S.shade.setAttribute('cx', S.px + 32);
+    S.nameT.setAttribute('x', S.px + 6);
     const label = S.think || '';
     const w = label.length * 6.6 + 18;
     S.plate.setAttribute('x', S.px - w / 2 + 32); S.plate.setAttribute('width', w);
@@ -233,11 +227,16 @@ $('patches').addEventListener('click', async (e) => {
   if (sign) { const el = $('patches').children[Number(sign)]; if (el) el.classList.add('lit'); }   // seal stamp
 });
 
+function clock() {
+  if (!S.started) return '00:00';
+  const s = Math.floor((Date.now() - S.started) / 1000);
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
 function feed(line) {
   const d = document.createElement('div');
-  d.innerHTML = line;
+  d.innerHTML = `<time>${clock()}</time> ${line}`;
   $('feed').prepend(d);
-  while ($('feed').children.length > 6) $('feed').lastChild.remove();
+  while ($('feed').children.length > 7) $('feed').lastChild.remove();
 }
 
 /* ---------- floor drama ---------- */
@@ -253,30 +252,50 @@ function pulseRing(cx, cy, colour) {
   setTimeout(() => c.remove(), 900);
 }
 
-// he throws a payload at the room wall; it reacts
+// he throws a payload at the monitor; it reacts
 function probe(room) {
   const sp = S.spots[room]; if (!sp || !S.fx) return;
-  const cx = sp.x + sp.w / 2, cy = FY - 60, sx = S.px + 32, sy = FY - 74;
+  const tx = sp.cx, ty = sp.my + sp.mh / 2, sx = S.px + 32, sy = MANY - 70;
   const t = mk('text', { x: sx, y: sy, fill: '#f0a93b', 'font-family': 'ui-monospace,monospace', 'font-size': 12, opacity: 0 }, S.fx);
   t.textContent = PAYLOADS[Math.floor(Math.random() * PAYLOADS.length)];
-  smil(t, 'animateTransform', { attributeName: 'transform', type: 'translate', from: '0 0', to: `${cx - sx} ${cy - sy}`, dur: '0.7s', fill: 'freeze' });
+  smil(t, 'animateTransform', { attributeName: 'transform', type: 'translate', from: '0 0', to: `${tx - sx} ${ty - sy}`, dur: '0.7s', fill: 'freeze' });
   smil(t, 'animate', { attributeName: 'opacity', values: '0;0.95;0.95;0', dur: '0.75s', fill: 'freeze' });
-  setTimeout(() => { t.remove(); pulseRing(cx, cy, '#5bd0ff'); }, 700);
+  setTimeout(() => { t.remove(); pulseRing(tx, ty, '#5bd0ff'); spike(0.8); }, 700);
 }
 
-// a bug lands: the room flashes red, stays tinted, and a tag stamps on
+// a bug lands: the monitor flashes red, stays tinted, and a tag stamps on
 function breach(room, cls) {
   const sp = S.spots[room]; if (!sp || !S.fx) return;
-  const r = mk('rect', { x: sp.x, y: TOP, width: sp.w, height: BASE - TOP, fill: '#ff3b30', opacity: 0, 'pointer-events': 'none' }, S.fx);
-  smil(r, 'animate', { attributeName: 'opacity', values: '0;0.55;0.06;0.22;0.1', keyTimes: '0;0.12;0.4;0.7;1', dur: '1.1s', fill: 'freeze' });
+  const r = mk('rect', { x: sp.mx - 4, y: sp.my - 4, width: sp.mw + 8, height: sp.mh + 8, fill: '#ff3b30', opacity: 0, 'pointer-events': 'none' }, S.fx);
+  smil(r, 'animate', { attributeName: 'opacity', values: '0;0.55;0.06;0.22;0.12', keyTimes: '0;0.12;0.4;0.7;1', dur: '1.1s', fill: 'freeze' });
   const label = ('BREACH / ' + cls).toUpperCase();
-  const tw = label.length * 7.3 + 20, tx0 = sp.x + sp.w / 2 - tw / 2;
-  const tg = mk('g', { transform: `translate(${tx0} ${FY - 152})`, opacity: 0 }, S.fx);
+  const tw = label.length * 7.3 + 20, tx0 = sp.cx - tw / 2, ty = sp.my + sp.mh / 2 - 12;
+  const tg = mk('g', { transform: `translate(${tx0} ${ty})`, opacity: 0 }, S.fx);
   mk('rect', { x: 0, y: 0, width: tw, height: 24, fill: '#2a0b0a', stroke: '#ff5a52', 'stroke-width': 1.5 }, tg);
   txt(tg, 10, 16, label, '#ff8a82', 11);
   smil(tg, 'animate', { attributeName: 'opacity', values: '0;1', dur: '0.3s', fill: 'freeze' });
-  smil(tg, 'animateTransform', { attributeName: 'transform', type: 'translate', values: `${tx0} ${FY - 170};${tx0} ${FY - 152}`, dur: '0.35s', fill: 'freeze' });
-  pulseRing(sp.x + sp.w / 2, FY - 60, '#ff5a52');
+  smil(tg, 'animateTransform', { attributeName: 'transform', type: 'translate', values: `${tx0} ${ty - 16};${tx0} ${ty}`, dur: '0.35s', fill: 'freeze' });
+  pulseRing(sp.cx, sp.my + sp.mh / 2, '#ff5a52');
+  spike(1);
+}
+
+/* ---------- caption + probe scope ---------- */
+let capTimer = 0;
+function caption(text) {
+  const el = $('cap'); if (!el) return;
+  el.textContent = text; el.classList.add('on');
+  clearTimeout(capTimer); capTimer = setTimeout(() => el.classList.remove('on'), 2800);
+}
+function spike(a) { S.spikeAmp = Math.max(S.spikeAmp || 0, a); }
+function updateScope(t) {
+  const pl = $('wave'); if (!pl) return;
+  if (!S.wave) S.wave = new Array(90).fill(0);
+  S.wave.shift();
+  let v = Math.sin(t / 120) * 0.05 + (Math.random() - 0.5) * 0.07;
+  if (Math.random() < 0.008) spike(0.3);
+  if ((S.spikeAmp || 0) > 0.02) { v += S.spikeAmp; S.spikeAmp *= 0.8; }
+  S.wave.push(v);
+  pl.setAttribute('points', S.wave.map((s, i) => `${(i / 89) * 150},${18 - s * 32}`).join(' '));
 }
 
 /* ---------- events ---------- */
@@ -291,6 +310,7 @@ function handle(e) {
     case 'scouted':
       feed(`<span>walked</span> ${e.fetched} pages, found ${e.routes.length} routes`);
       S.all = e.routes;
+      caption(`${e.routes.length} doors. he can only open a few.`);
       break;
     case 'chosen': {
       $('engine').textContent = e.engine;
@@ -303,6 +323,7 @@ function handle(e) {
       drawRooms(S.rooms);
       paintRooms();
       feed(`<span>circuit</span> chose ${e.rooms.length} of ${(S.all || []).length}`);
+      caption(`${(S.all || []).length} doors. it opened ${e.rooms.length}.`);
       break;
     }
     case 'enter': {
@@ -324,6 +345,7 @@ function handle(e) {
       S.findings.push(e);
       const sp = S.spots[e.room]; if (sp) { sp.bad++; sp.lamp.setAttribute('fill', '#ff5a52'); }
       breach(e.room, e.class);
+      caption(`FOUND / ${esc(e.class)} in ${esc(e.room)}`);
       feed(`<span style="color:#ff5a52">found</span> ${esc(e.class)} in ${esc(e.room)}`);
       paintFindings(); paintRooms();
       break;
@@ -344,6 +366,7 @@ function handle(e) {
     case 'broke': feed(`<span style="color:#ff5a52">broke</span> ${esc(e.why)}`); break;
     case 'over':
       S.over = true;
+      caption(S.findings.length ? `${S.findings.length} ${S.findings.length > 1 ? 'holes' : 'hole'}. nothing changes until you sign.` : 'clean. nothing to sign.');
       $('status').textContent = 'done - your move';
       $('go').querySelector('button').disabled = false;
       $('stop').hidden = true;
