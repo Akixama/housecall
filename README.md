@@ -87,6 +87,4 @@ Set these the same way as `HOUSECALL_MODEL`.
 - Runs are saved under `runs/` on your computer.
 - `npm test` uses a scripted stand-in for Claude, so it is free.
 
-## Who made it
-
-Made by [@bagszin](https://x.com/bagszin). MIT licence.
+MIT licence.
