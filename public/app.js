@@ -384,6 +384,7 @@ $('go').addEventListener('submit', async (ev) => {
     body: JSON.stringify({ site: $('site').value, root: $('root').value, budget: Number($('budget').value) }),
   }).then((x) => x.json());
   if (r.error) { alert(r.error); btn.disabled = false; return; }
+  $('intro')?.classList.add('hide');
   S.id = r.id; S.started = Date.now(); S.over = false;
   S.rooms = []; S.findings = []; S.patches = []; S.moves = 0;
   paintFindings(); paintPatches(); paintRooms();
@@ -395,6 +396,7 @@ $('go').addEventListener('submit', async (ev) => {
 });
 
 $('stop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }));
+$('intro')?.addEventListener('click', () => $('intro').classList.add('hide'));
 
 initCircuit();
 drawRooms([]);
