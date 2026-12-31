@@ -109,7 +109,49 @@ function drawMan(x, y, step) {
   }));
 }
 
+// A small quantum circuit that runs on its own, always, so the panel feels alive even at idle:
+// three qubit wires with gates, a sweep pulse running the circuit left to right, and a row of
+// amplitude bars breathing underneath. Decoration, not live data.
+function initCircuit() {
+  const svg = $('c-map');
+  if (!svg) return;
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const wires = [9, 18, 27];
+  for (const y of wires) mk('line', { x1: 6, y1: y, x2: 150, y2: y, stroke: '#1d2630', 'stroke-width': 1 }, svg);
+  const gatePlan = [[24, 0, 'H'], [24, 1, 'H'], [24, 2, 'H'], [48, 0, 'Z'], [72, 1, 'X'], [72, 2, 'Z'], [96, 0, 'Z'], [120, 1, 'X'], [120, 0, 'H']];
+  const gates = gatePlan.map(([gx, wi, lab]) => {
+    const y = wires[wi];
+    const r = mk('rect', { x: gx - 5, y: y - 5, width: 10, height: 10, rx: 1, fill: '#0e141c', stroke: '#39434f' }, svg);
+    const tx = mk('text', { x: gx, y: y + 2.6, 'text-anchor': 'middle', 'font-size': 6.5, fill: '#5f6b7a', 'font-family': 'ui-monospace,monospace' }, svg);
+    tx.textContent = lab;
+    return { gx, r, tx };
+  });
+  const bars = [];
+  for (let i = 0; i < 18; i++) bars.push(mk('rect', { x: 8 + i * 7.9, y: 48, width: 6, height: 2, fill: '#233041' }, svg));
+  const sweep = mk('line', { x1: 6, y1: 3, x2: 6, y2: 51, stroke: '#f0a93b', 'stroke-width': 1, opacity: 0.55 }, svg);
+  S.circ = { gates, bars, sweep };
+}
+
+function animCircuit(t) {
+  const c = S.circ;
+  if (!c) return;
+  const sx = 8 + ((t / 2400) % 1) * 132;              // the sweep running the circuit
+  c.sweep.setAttribute('x1', sx); c.sweep.setAttribute('x2', sx);
+  for (const g of c.gates) {                          // a gate lights as the sweep crosses it
+    const on = Math.abs(g.gx - sx) < 7;
+    g.r.setAttribute('stroke', on ? '#f0a93b' : '#39434f');
+    g.r.setAttribute('fill', on ? '#241d10' : '#0e141c');
+    g.tx.setAttribute('fill', on ? '#f0c074' : '#5f6b7a');
+  }
+  for (let i = 0; i < c.bars.length; i++) {           // amplitudes breathing underneath
+    const h = 2 + (Math.sin(t / 360 + i * 0.7) * 0.5 + 0.5) * 9;
+    c.bars[i].setAttribute('height', h);
+    c.bars[i].setAttribute('y', 50 - h);
+  }
+}
+
 function tick(t) {
+  animCircuit(t);
   if (S.manG) {
     const moving = Math.abs(S.target - S.px) > 2;
     if (moving) S.px += Math.sign(S.target - S.px) * 2.6; else S.px = S.target;
@@ -205,12 +247,7 @@ function handle(e) {
       $('c-gates').textContent = e.gates ?? '-';
       $('c-runs').textContent = e.circuits ?? '-';
       $('c-states').textContent = e.states ?? '-';
-      const m = $('c-map'); m.innerHTML = '';
-      (S.all || []).slice(0, 14).forEach((r, i) => {
-        mk('rect', { x: (i % 7) * 24 + 1, y: Math.floor(i / 7) * 26 + 1, width: 22, height: 24,
-          fill: e.rooms.includes(r.name) ? '#1d3a28' : '#14171c',
-          stroke: e.rooms.includes(r.name) ? '#5ad67d' : '#232830' }, m);
-      });
+      initCircuit();   // keep the live circuit animation running; real counts show in the lines above
       S.rooms = e.rooms.map((n) => (S.all || []).find((r) => r.name === n) ?? { name: n });
       drawRooms(S.rooms);
       paintRooms();
@@ -283,4 +320,5 @@ $('go').addEventListener('submit', async (ev) => {
 
 $('stop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }));
 
+initCircuit();
 drawRooms([]);
